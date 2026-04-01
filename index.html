@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>张诗逸的像素冒险 - 个人网站</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Noto+Sans+SC:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --pixel-bg: #1a1a1a;
+            --pixel-text: #e0e0e0;
+            --pixel-primary: #f8e71c; /* Classic Gold */
+            --pixel-secondary: #ff3e3e; /* Health Red */
+            --pixel-accent: #00d2ff; /* Mana Blue */
+            --pixel-border: #ffffff;
+            --pixel-shadow: #000000;
+            --pixel-success: #7ed321; /* Green */
+        }
+
+        * {
+            box-sizing: border-box;
+            image-rendering: pixelated;
+        }
+
+        /* Custom Pixel Scrollbar */
+        ::-webkit-scrollbar { width: 12px; }
+        ::-webkit-scrollbar-track { background: #333; }
+        ::-webkit-scrollbar-thumb { 
+            background: var(--pixel-primary); 
+            border: 3px solid #333;
+            box-shadow: inset -2px -2px 0px #000, inset 2px 2px 0px #fff;
+        }
+
+        body {
+            background-color: var(--pixel-bg);
+            color: var(--pixel-text);
+            font-family: 'Noto Sans SC', sans-serif;
+            margin: 0;
+            padding: 0;
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        /* CRT Scanline Effect */
+        body::before {
+            content: " ";
+            display: block;
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            z-index: 9999;
+            background-size: 100% 4px, 3px 100%;
+            pointer-events: none;
+        }
+
+        h1, h2, h3, .pixel-font {
+            font-family: 'Press Start 2P', 'Noto Sans SC', cursive;
+            text-transform: uppercase;
+        }
+
+        h1 { font-size: 1.2rem; margin-bottom: 20px; color: var(--pixel-primary); text-shadow: 3px 3px var(--pixel-shadow); }
+        h2 { font-size: 1rem; margin-top: 40px; border-left: 8px solid var(--pixel-primary); padding-left: 15px; margin-bottom: 20px; color: var(--pixel-primary); }
+        h3 { font-size: 0.9rem; color: var(--pixel-accent); margin: 0; }
+
+        .container {
+            max-width: 1000px;
+            margin: 40px auto;
+            border: 6px solid var(--pixel-border);
+            padding: 30px;
+            background: #222;
+            position: relative;
+            box-shadow: 12px 12px 0px var(--pixel-shadow);
+        }
+
+        /* Intro Screen */
+        #loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            z-index: 10000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 0.5s ease-out;
+        }
+        
+        .loading-text {
+            color: var(--pixel-primary);
+            font-family: 'Press Start 2P', cursive;
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+        }
+
+        .loading-bar-container {
+            width: 300px;
+            height: 30px;
+            border: 4px solid #fff;
+            padding: 4px;
+        }
+
+        .loading-bar-progress {
+            height: 100%;
+            background: var(--pixel-success);
+            width: 0%;
+        }
+
+        /* Status Bar Style */
+        .status-header {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 25px;
+            border: 4px solid var(--pixel-border);
+            padding: 20px;
+            margin-bottom: 30px;
+            background: #333;
+            box-shadow: inset -4px -4px 0px #000, inset 4px 4px 0px #444;
+        }
+
+        .avatar-box {
+            width: 100px;
+            height: 100px;
+            border: 4px solid var(--pixel-primary);
+            background: #444;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+        }
+
+        .stats-info {
+            flex: 1;
+            min-width: 250px;
+        }
+
+        .stat-line {
+            display: flex;
+            align-items: center;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            width: 80px;
+            color: var(--pixel-primary);
+            font-weight: bold;
+        }
+
+        .stat-bar-bg {
+            flex: 1;
+            height: 15px;
+            background: #555;
+            border: 2px solid #000;
+            position: relative;
+        }
+
+        .stat-bar-fill {
+            height: 100%;
+            background: var(--pixel-secondary);
+        }
+
+        .stat-bar-text {
+            position: absolute;
+            top: -2px;
+            left: 5px;
+            font-size: 0.7rem;
+            color: white;
+            font-family: 'Press Start 2P', cursive;
+        }
+
+        /* Section Cards */
+        .card {
+            border: 4px solid var(--pixel-border);
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #333;
+            transition: transform 0.2s;
+        }
+
+        .card:hover {
+            transform: scale(1.02);
+            border-color: var(--pixel-primary);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 10px;
+        }
+
+        .date-badge {
+            font-size: 0.8rem;
+            background: var(--pixel-accent);
+            padding: 2px 8px;
+            color: #000;
+            font-weight: bold;
+        }
+
+        .tag {
+            display: inline-block;
+            padding: 2px 6px;
+            margin-right: 5px;
+            margin-bottom: 5px;
+            font-size: 0.7rem;
+            border: 2px solid var(--pixel-border);
+            background: transparent;
+        }
+
+        .skill-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .skill-item {
+            border: 2px solid var(--pixel-accent);
+            padding: 5px 10px;
+            background: rgba(77, 166, 255, 0.1);
+        }
+
+        /* Grid for Projects */
+        .project-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 20px;
+        }
+
+        /* Clickable Cards */
+        .card.clickable {
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card.clickable::after {
+            content: "CLICK TO VIEW";
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            background: var(--pixel-primary);
+            color: #000;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 0.5rem;
+            padding: 4px 8px;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+
+        .card.clickable:hover::after {
+            opacity: 1;
+        }
+
+        /* Modal Overlay */
+        #modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            z-index: 10001;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .modal-content {
+            background: #222;
+            border: 6px solid var(--pixel-border);
+            max-width: 700px;
+            width: 100%;
+            max-height: 85vh;
+            overflow-y: auto;
+            position: relative;
+            padding: 40px 30px;
+            box-shadow: 16px 16px 0px var(--pixel-shadow);
+            animation: modalPop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes modalPop {
+            from { transform: scale(0.8); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: var(--pixel-secondary);
+            color: #fff;
+            border: 4px solid #fff;
+            padding: 5px 10px;
+            cursor: pointer;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 1rem;
+            line-height: 1;
+        }
+
+        .modal-close:hover {
+            background: #ff0000;
+        }
+
+        .modal-title {
+            color: var(--pixel-primary);
+            margin-bottom: 20px;
+            border-bottom: 4px solid var(--pixel-primary);
+            padding-bottom: 10px;
+        }
+
+        .modal-body {
+            line-height: 1.8;
+            font-size: 1rem;
+            white-space: pre-line; /* Preserves line breaks */
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 40px;
+            font-size: 0.8rem;
+            opacity: 0.7;
+            border-top: 2px dashed var(--pixel-border);
+            padding-top: 20px;
+        }
+
+        /* Animations */
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        .cursor {
+            display: inline-block;
+            width: 10px;
+            height: 1rem;
+            background: var(--pixel-primary);
+            animation: blink 1s infinite;
+            vertical-align: middle;
+        }
+
+        /* Mobile Adjustments */
+        @media (max-width: 600px) {
+            .status-header { flex-direction: column; align-items: center; text-align: center; }
+            .stat-line { justify-content: center; }
+            .stat-bar-bg { max-width: 200px; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="loading-overlay">
+    <div class="loading-text">INITIALIZING...</div>
+    <div class="loading-bar-container">
+        <div class="loading-bar-progress" id="loading-bar"></div>
+    </div>
+    <div style="margin-top: 10px; font-family: 'Press Start 2P'; font-size: 0.6rem;">LOADING SHIYI_ZHANG.SYS</div>
+</div>
+
+<div class="container">
+    <header class="status-header">
+        <div class="avatar-box">👩‍🎨</div>
+        <div class="stats-info">
+            <h1>张诗逸 (Shiyi Zhang)<span class="cursor"></span></h1>
+            <div class="stat-line">
+                <span class="stat-label">LVL:</span>
+                <span>27 (1997-05)</span>
+            </div>
+            <div class="stat-line">
+                <span class="stat-label">CLASS:</span>
+                <span>导演助理 / 晋江作者 / AI音乐人</span>
+            </div>
+            <div class="stat-line">
+                <span class="stat-label">LOC:</span>
+                <span>上海 (Shanghai)</span>
+            </div>
+            <div class="stat-line">
+                <span class="stat-label">HP:</span>
+                <div class="stat-bar-bg">
+                    <div class="stat-bar-fill" style="width: 100%;"></div>
+                    <span class="stat-bar-text">152-9839-2170</span>
+                </div>
+            </div>
+            <div class="stat-line">
+                <span class="stat-label">MP:</span>
+                <div class="stat-bar-bg">
+                    <div class="stat-bar-fill" style="width: 100%; background: var(--pixel-accent);"></div>
+                    <span class="stat-bar-text">zhangshyi@smail.nju.edu.cn</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <nav>
+        <h2 class="pixel-font">主线任务：工作经历 (MAIN QUESTS)</h2>
+        <div class="card clickable" data-title="导演助理 @ 上海羽波影视有限公司" data-details="协助导演搜集剧本相关历史背景。
+
+完善《鹭江道3号》故事大纲、人物小传、修改剧本、制作项目策划案;参与选角。
+
+整理中国大陆地区票房情况并进行分析,可视化数据、制作PPT并向制片人、编剧、投资人展示。
+
+《鹭江道3号》简介：
+这是一部象征海峡两岸传承同一个中华文明、共同弘扬中华文化、两岸融合发展的爱情题材院线电影。影片讲述台湾女青年李小默为厦门非遗文化着迷,从而决定留在厦门传承红龟雕刻艺术的故事。厦门摄影师林光男,在鹭江道3号与李小默擦肩而过,一见钟情,他得到整个厦门城的帮助后,成功追求到了李小默,二人收获甜蜜爱情,并共同将闽南红龟雕刻艺术发扬光大。该影片将在两岸公映,希冀于解决台湾问题,愿为实现祖国和平统一、实现中华民族伟大复兴出一份力。">
+            <div class="card-header">
+                <h3>导演助理 @ 上海羽波影视有限公司</h3>
+                <span class="date-badge">2023.12 - 至今</span>
+            </div>
+            <ul>
+                <li>协助导演搜集剧本相关历史背景。</li>
+                <li>完善《鹭江道3号》故事大纲、人物小传、修改剧本、制作项目策划案；参与选角。</li>
+                <li>整理中国大陆地区票房情况并进行分析，可视化数据、制作PPT并向制片人、编剧、投资人展示。</li>
+            </ul>
+        </div>
+    </nav>
+
+    <section>
+        <h2 class="pixel-font">成就档案：项目经历 (ACHIEVEMENTS)</h2>
+        <div class="project-grid">
+            <!-- Novels -->
+            <div class="card clickable" data-title="小说《狂恋巴黎》" data-details="现代言情小说。故事讲述大学生巴茜在实习中与法国金融从业者Louis Li恋爱、分手又破镜重圆的故事。时光荏苒 ， 少女逐渐发现成人世界的恋爱规则,却依然坚定着古典的爱,30岁时漂洋过海与她的爱人重聚。">
+                <div class="card-header">
+                    <h3>小说《狂恋巴黎》</h3>
+                    <span class="date-badge">2024.11 - 至今</span>
+                </div>
+                <p>现代言情小说。讲述大学生巴茜与法国金融从业者Louis Li的破镜重圆之恋。</p>
+                <div class="tag">现代言情</div><div class="tag">古典爱</div>
+            </div>
+
+            <div class="card clickable" data-title="小说《银河夜莺》" data-details="《银河夜莺》是一部女性向科幻悬疑小说。地球β发生天灾后,少女邹疏桐发现自己的星球是一个复制品,在星际联盟主席夜莺的协助和驱动下,她开始一份星际公务工作,在不同的星球做任务积累积分,以避免自己的星球沦为其他星球的血包,关于她的身世之谜也慢慢揭开。">
+                <div class="card-header">
+                    <h3>小说《银河夜莺》</h3>
+                    <span class="date-badge">2024.10 - 至今</span>
+                </div>
+                <p>女性向科幻悬疑。少女邹疏桐发现星球真相，开启星际公务，揭开身世之谜。</p>
+                <div class="tag">科幻悬疑</div><div class="tag">女性向</div>
+            </div>
+
+            <!-- Scripts -->
+            <div class="card clickable" data-title="《命运交织的玛丽城》" data-details="《命运交织的玛丽城》是一部科幻剧本,也是一次有价值的后戏剧文本创作实验,剧本构想了一个名为玛丽的母体机器和其设计者、控制者及内部居民的故事,打破了线性叙事和情节整一性,用空间化的场景并置创造去中心化、意义悬置的效果。
+            
+作品参加“柏林戏剧节(剧本市场单元)”。">
+                <div class="card-header">
+                    <h3>《命运交织的玛丽城》</h3>
+                    <span class="date-badge">2021.11 - 2022.08</span>
+                </div>
+                <p>后戏剧文本实验科幻剧本。入围“柏林戏剧节（剧本市场单元）”。</p>
+                <div class="tag">科幻</div><div class="tag">实验剧本</div><div class="tag">柏林戏剧节</div>
+            </div>
+
+            <div class="card clickable" data-title="《盗月人》" data-details="唐代(唐玄宗时期),龙王的离家出走的第九子螭吻携怀月公主私奔,盗取天上的月亮,怀月公主顽皮不愿下嫁,螭吻囚月与公主于东海。研究海洋生物的小男孩和张果老一同救出公主。">
+                <div class="card-header">
+                    <h3>《盗月人》</h3>
+                    <span class="date-badge">2022.05</span>
+                </div>
+                <p>唐代背景奇幻故事。螭吻盗月，怀月公主私奔，与张果老一同救出公主。 </p>
+                <div class="tag">唐代</div><div class="tag">奇幻</div>
+            </div>
+
+            <div class="card clickable" data-title="《吴中贪蟹》" data-details="江南青年戏剧节入围。中秋,一名正在研究明代江南士绅文化的女研究生正在宿舍里蒸蟹,这蟹竞挣出盖,向女研究生诉说了明弘治前后吴中的几件贪嘎怪事: 
+            
+一是那藏书痴朱存理为东坡一帖被骗走家宅,徐卿、唐寅等人为之募驴远通之事;
+二是王献臣的儿子嗜赌成狂输了抽政园后失踪的事;
+三是讲: 文微明断弦之后,崇拜他的李生借文妻吴氏葬礼,携丝帛礼物接近他,与他畅聊起李营丘的画,文微明的痛苦减缓大半,但文微明不敢多想李生所言隐逸之事,不愿再与他往来,急忙绘了一幅《仿李营丘寒林图》还他人情,不愿再见。">
+                <div class="card-header">
+                    <h3>《吴中贪蟹》</h3>
+                    <span class="date-badge">2021.10</span>
+                </div>
+                <p>江南青年戏剧节入围。明代背景，通过螃蟹之口诉说吴中贪婪与隐逸之谈。</p>
+                <div class="tag">明代</div><div class="tag">戏剧节</div>
+            </div>
+
+            <div class="card clickable" data-title="《Wake Up!》" data-details="在大城市的日常生活中,荒诞的场景比比皆是。死刑、算命先生、过度紧张的白领、珍珠茶癌、理发师和殡仪师、道德负担过重的医生、相思病少女、变性舞蹈家、生活无聊的异性恋夫妇、魔术表演、抄写者、抑郁症、直播、电视人造表演......
+            
+《WakeUp!》展现了城市中微妙的存在主义危机。本作品由南京大学19级戏剧硕士小组共同完成,2020年9月于陕西大剧院上演。">
+                <div class="card-header">
+                    <h3>《Wake Up!》</h3>
+                    <span class="date-badge">2020.01 - 2021.09</span>
+                </div>
+                <p>展现城市中微妙的存在主义危机。2020年9月于陕西大剧院上演。</p>
+                <div class="tag">存在主义</div><div class="tag">话剧</div>
+            </div>
+
+            <div class="card clickable" data-title="《今天我有点不对劲~》" data-details="这是一部奇幻治愈的电视剧。俞飞飞被解雇了,因为前男友不合时宜的玩笑。与此同时,她的失眠愈发严重。她开始反思过往的一切,在失眠的朦胧间,她思绪飘飞。半梦半醒间,她和弟弟捧着父亲的骨灰来到公园,她回到家乡和母亲见面,她见到和自己长得一模一样的女人正和自己的男友缠绵,梦让她逐渐和生活中纠结的事情和解。">
+                <div class="card-header">
+                    <h3>《今天我有点不对劲~》</h3>
+                    <span class="date-badge">2020.11 - 2020.12</span>
+                </div>
+                <p>奇幻治愈电视剧。通过梦境与现实的交织，达成与生活的和解。</p>
+                <div class="tag">电视剧</div><div class="tag">治愈</div>
+            </div>
+
+            <div class="card clickable" data-title="《月亮人》" data-details="出生知识分子家庭的高枕舟把自己活成了一个社会认为的失败者。他逃离了朝九晚五的工作,和“虚伪”的父母决裂,离家出走来到底层,做体力活、到乡下教书,却发现他所向往的生活似乎没有那么容易得到......">
+                <div class="card-header">
+                    <h3>《月亮人》</h3>
+                    <span class="date-badge">2020.05</span>
+                </div>
+                <p>关于逃离朝九晚五，探寻底层生活真相的现实主义探索。</p>
+                <div class="tag">现实主义</div>
+            </div>
+
+            <div class="card clickable" data-title="《流浪动物》" data-details="留守儿童叶勤在乡村玩捉龙虾、挖蚯蚓、捡乌鸦、看爷爷杀鸡......在种种事件中他慢慢感知到生命的重量。他宁愿相信不回家的父亲是死了,直到他长大成人,在爷爷的葬礼上爸爸终于回家,问他要回乡村的老房子......">
+                <div class="card-header">
+                    <h3>《流浪动物》</h3>
+                    <span class="date-badge">2020.04</span>
+                </div>
+                <p>留守儿童感知生命重量的成长故事。</p>
+                <div class="tag">成长</div><div class="tag">生命教育</div>
+            </div>
+
+            <!-- Other Media -->
+            <div class="card clickable" data-title="纪录片《万物有灵》" data-details="以自然主题的微纪录片《万物有灵》参加“我们生活在南京”野生动物摄影科普展,影片于南京科技馆等多处公映。
+            
+首映活动引起多家媒体关注,包括央视网、南京电视台新闻频道、科教频道、少儿频道、江苏电视台公共频道、江苏卫视、《南京日报》等。">
+                <div class="card-header">
+                    <h3>纪录片《万物有灵》</h3>
+                    <span class="date-badge">2017.03 - 2017.07</span>
+                </div>
+                <p>自然主题微纪录片。于南京科技馆公映，引起多家主流媒体关注。</p>
+                <div class="tag">纪录片</div><div class="tag">自然科普</div>
+            </div>
+
+            <div class="card clickable" data-title="播客“自由联想电台”" data-details="策划、制作文化类播客“自由联想电台”,节目形式为谈话。分享内容主要为精神分析。">
+                <div class="card-header">
+                    <h3>播客“自由联想电台”</h3>
+                    <span class="date-badge">2022.11</span>
+                </div>
+                <p>文化类播客，分享精神分析相关内容。</p>
+                <div class="tag">播客</div><div class="tag">精神分析</div>
+            </div>
+        </div>
+    </section>
+
+    <section>
+        <h2 class="pixel-font">技能树与语言 (SKILL TREE)</h2>
+        <div class="card">
+            <div class="skill-list">
+                <div class="skill-item">AI音乐制作</div>
+                <div class="skill-item">PS</div>
+                <div class="skill-item">AE</div>
+                <div class="skill-item">PPT</div>
+                <div class="skill-item">Excel</div>
+                <div class="skill-item">摄影</div>
+                <div class="skill-item">表演</div>
+                <div class="skill-item">策划</div>
+                <div class="skill-item">文案</div>
+                <div class="skill-item">主持</div>
+                <div class="skill-item">羽毛球</div>
+            </div>
+            <div style="margin-top: 15px;">
+                <span style="color: var(--pixel-primary);">语言技能:</span> 
+                <span class="tag">英语 (English)</span>
+                <span class="tag">德语 (German)</span>
+            </div>
+        </div>
+    </section>
+
+    <section>
+        <h2 class="pixel-font">进修之路：教育背景 (EDUCATION)</h2>
+        <div class="card">
+            <div class="card-header">
+                <h3>南京大学 | 戏剧 硕士</h3>
+                <span class="date-badge">2019.10 - 2022.09</span>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-header">
+                <h3>南京林业大学 | 广播电视学 本科</h3>
+                <span class="date-badge">2015.09 - 2019.05</span>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <p>© 2026 张诗逸. Powered by Pixel Engine. "Stay Classical, Stay Curious."</p>
+    </footer>
+</div>
+
+<!-- Modal Structure -->
+<div id="modal-overlay">
+    <div class="modal-content">
+        <button class="modal-close" id="modal-close">X</button>
+        <h2 class="modal-title" id="modal-title">作品标题</h2>
+        <div class="modal-body" id="modal-body">
+            作品详细内容...
+        </div>
+    </div>
+</div>
+
+<script>
+    window.addEventListener('load', () => {
+        const bar = document.getElementById('loading-bar');
+        const overlay = document.getElementById('loading-overlay');
+        let progress = 0;
+        
+        const interval = setInterval(() => {
+            progress += Math.random() * 30;
+            if (progress >= 100) {
+                progress = 100;
+                bar.style.width = progress + '%';
+                clearInterval(interval);
+                setTimeout(() => {
+                    overlay.style.opacity = '0';
+                    setTimeout(() => {
+                        overlay.style.display = 'none';
+                    }, 500);
+                }, 500);
+            } else {
+                bar.style.width = progress + '%';
+            }
+        }, 150);
+    });
+
+    // Modal Logic
+    const modalOverlay = document.getElementById('modal-overlay');
+    const modalTitle = document.getElementById('modal-title');
+    const modalBody = document.getElementById('modal-body');
+    const modalClose = document.getElementById('modal-close');
+
+    document.querySelectorAll('.card.clickable').forEach(card => {
+        card.addEventListener('click', () => {
+            const title = card.getAttribute('data-title');
+            const details = card.getAttribute('data-details');
+            modalTitle.innerText = title;
+            modalBody.innerText = details;
+            modalOverlay.style.display = 'flex';
+            document.body.style.overflow = 'hidden'; // Prevent scrolling background
+        });
+    });
+
+    const closeModal = () => {
+        modalOverlay.style.display = 'none';
+        document.body.style.overflow = 'auto';
+    };
+
+    modalClose.addEventListener('click', closeModal);
+    modalOverlay.addEventListener('click', (e) => {
+        if (e.target === modalOverlay) closeModal();
+    });
+
+    // Simple interaction: log to console in pixel style
+    console.log("%c SHIYI'S WORLD LOADED ", "background: #f8e71c; color: #000; font-weight: bold; padding: 4px;");
+</script>
+
+</body>
+</html>
